@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity × Codex CLI × GitHub Stage-Gate 工程治理實戰簡報</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: radial-gradient(circle at top right, #1e293b 0%, #0b1120 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 14px 24px;
+      background: rgba(17, 24, 39, 0.88);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 600;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    nav button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.15s ease;
+    }
+    nav button.active, nav button:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    main {
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    .slide { display: none; animation: fadeIn 0.22s ease; }
+    .slide.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h1 { font-size: clamp(24px, 3.2vw, 36px); margin: 0 0 10px; line-height: 1.25; }
+    h2 { font-size: 22px; margin: 0 0 14px; color: var(--accent); }
+    h3 { font-size: 16px; margin: 0 0 8px; }
+    p.lead { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0 0 24px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .kpi .num {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .kpi .lbl { color: var(--muted); font-size: 13px; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card.highlight-maker { border-top: 3px solid var(--accent); }
+    .card.highlight-checker { border-top: 3px solid var(--amber); }
+    .card.highlight-pm { border-top: 3px solid var(--emerald); }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; color: #cbd5e1; font-size: 14px; line-height: 1.65; }
+    .arch-diagram {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .step-node {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .step-node:hover, .step-node.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+    }
+    .step-node .step-idx { font-size: 12px; color: var(--accent); font-weight: 700; }
+    .step-node .step-title { font-size: 14px; font-weight: 700; margin: 4px 0; }
+    .step-detail-box {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 10px;
+      background: rgba(17, 24, 39, 0.9);
+      border-left: 4px solid var(--accent);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; background: rgba(15, 23, 42, 0.6); }
+    tr.gate-row { cursor: pointer; transition: background 0.12s; }
+    tr.gate-row:hover, tr.gate-row.selected { background: rgba(56, 189, 248, 0.11); }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    code {
+      background: rgba(15, 23, 42, 0.85);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #e2e8f0;
+    }
+    pre {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .pill-ok {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .pill-warn {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(17, 24, 39, 0.9);
+    }
+    .pager-btns button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-left: 6px;
+    }
+    .pager-btns button:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🏔️ Antigravity × Codex CLI</span>
+      <span class="badge">Stage-Gate Engineering Governance</span>
+    </div>
+    <nav id="slideNav">
+      <button data-idx="0" class="active">1. 為什麼需要雙 AI 治理</button>
+      <button data-idx="1">2. 工作樹外防竄改架構</button>
+      <button data-idx="2">3. PR #1～#10 實戰數據</button>
+      <button data-idx="3">4. 微台指 (TMF) 量化套用藍圖</button>
+      <button data-idx="4">5. 30 秒一鍵初始化</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Slide 1 -->
+    <section class="slide active" data-slide="0">
+      <h1>用雙 AI 權責分離，把 Vibe Coding 升級為可稽核的生產級工程</h1>
+      <p class="lead">
+        以「雲嘉五連峰登山社活動網頁與 LINE 報名對帳系統」（<code>TaylorShiehUSI/hiking-club</code>）為實證：透過 <strong>Antigravity（執行開發）× Codex CLI（唯讀沙盒審查）× Git/GitHub PR（人類 PM 簽核）</strong>，在零真實個資外洩下完成全流程雲端與手機真機交付。
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="num" style="color:var(--accent)">Gate 00–07</div>
+          <div class="lbl">8 道嚴格前置關卡（規格先行、禁止偷跑寫碼）</div>
+        </div>
+        <div class="kpi">
+          <div class="num" style="color:var(--amber)">53 輪</div>
+          <div class="lbl">自動化白名單前置檢查 + 真實 Codex CLI 唯讀審查</div>
+        </div>
+        <div class="kpi">
+          <div class="num" style="color:var(--emerald)">59 / 59</div>
+          <div class="lbl">阻斷性缺陷（G00-001～G07-006）於合併前 100% 攔截修復</div>
+        </div>
+        <div class="kpi">
+          <div class="num" style="color:var(--violet)">PR #1–#10</div>
+          <div class="lbl">每張 PR 皆強綁定受審 Git SHA 與真實 Codex Thread ID</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card highlight-maker">
+          <h3>🤖 Antigravity（Maker / 執行者）</h3>
+          <ul class="clean">
+            <li>依關卡順序撰寫規格（Gate 01–05）、實作與契約測試（Gate 06）、蒐集雲端實測證據（Gate 07）。</li>
+            <li><strong>硬性禁令</strong>：嚴禁直接執行工作樹內審查腳本、嚴禁自行合併 PR 至 <code>main</code>、嚴禁跨關偷跑寫碼。</li>
+          </ul>
+        </div>
+        <div class="card highlight-checker">
+          <h3>🛡️ Codex CLI（Checker / 唯讀監工）</h3>
+          <ul class="clean">
+            <li>以 <code>--sandbox read-only --ephemeral --json</code> 獨立行程執行，徹底杜絕「球員兼裁判」。</li>
+            <li>輸出符合鎖定 JSON Schema 之裁決，並強制跨輪追蹤每個 <code>GXX-NNN</code> 退件編號直到 <code>RESOLVED</code>。</li>
+          </ul>
+        </div>
+        <div class="card highlight-pm">
+          <h3>👤 人類 PM（Approver / 最終決策）</h3>
+          <ul class="clean">
+            <li>不需逐行抓低級 Bug（由 Codex 53 輪過濾完畢），專注審閱已獲真實 <code>PASS</code> 之 GitHub PR 並簽核 Merge。</li>
+            <li>掌握外部授權、正式環境切換與業務／測試邊界最終裁決權。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide" data-slide="1">
+      <h2>工作樹外信任根（Out-of-Worktree Root of Trust）互動架構</h2>
+      <p class="lead">點擊下方 6 個防禦節點，檢視系統如何從根本阻絕 AI Agent 竄改審查腳本、偽造狀態檔或污染受審 Commit SHA：</p>
+
+      <div class="arch-diagram">
+        <div class="flow-steps" id="archNodes">
+          <div class="step-node selected" data-node="0">
+            <div class="step-idx">STEP 01 · ROOT OF TRUST</div>
+            <div class="step-title">工作樹外 invoke-gate.ps1</div>
+            <div style="font-size:12px;color:var(--muted)">部署於 %LOCALAPPDATA%</div>
+          </div>
+          <div class="step-node" data-node="1">
+            <div class="step-idx">STEP 02 · ORIGIN LOCK</div>
+            <div class="step-title">origin/main 六檔鎖定</div>
+            <div style="font-size:12px;color:var(--muted)">候選分支腳本零執行</div>
+          </div>
+          <div class="step-node" data-node="2">
+            <div class="step-idx">STEP 03 · SCOPE GUARD</div>
+            <div class="step-title">路徑白名單與跳關攔截</div>
+            <div style="font-size:12px;color:var(--muted)">重驗前關 PR MERGED</div>
+          </div>
+          <div class="step-node" data-node="3">
+            <div class="step-idx">STEP 04 · READ-ONLY SANDBOX</div>
+            <div class="step-title">Codex 唯讀審查 + 退件延續</div>
+            <div style="font-size:12px;color:var(--muted)">GXX-NNN 強制逐項核銷</div>
+          </div>
+          <div class="step-node" data-node="4">
+            <div class="step-idx">STEP 05 · TELEMETRY PROOF</div>
+            <div class="step-title">四產物 + JSONL 防偽開 PR</div>
+            <div style="font-size:12px;color:var(--muted)">同行程記憶體直通 gh pr</div>
+          </div>
+          <div class="step-node" data-node="5">
+            <div class="step-idx">STEP 06 · SYNCMERGE</div>
+            <div class="step-title">Git 祖先與 headRefOid 核驗</div>
+            <div style="font-size:12px;color:var(--muted)">快轉 main 推進下一關</div>
+          </div>
+        </div>
+        <div class="step-detail-box" id="archDetail"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔒 為什麼報告必須存在工作樹外？</h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.65;margin:0">
+            若把 <code>gate-XX-roundN.md</code> 寫進 Git 分支並提交，<code>git commit</code> 就會產生全新的 <code>HEAD SHA</code>，導致「審查報告記錄的 SHA ≠ 分支最新 SHA」。本架構將狀態與報告存放於 <code>%LOCALAPPDATA%\&lt;slug&gt;-gate-runner\reports\</code>，開 PR 時直接注入 GitHub PR Body，保持受審 <code>HEAD</code> 100% 純淨。
+          </p>
+        </div>
+        <div class="card">
+          <h3>🧪 Gate 00 紅隊攻擊演練（19 項防弊測試全過）</h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.65;margin:0">
+            包含：候選分支植入 <code>PWNED_BYPASS_EXECUTED; exit 0</code>（零執行即以 Exit 2 阻斷）、手動竄改 <code>pipeline-state.json</code> 將 <code>STUB_TEST</code> 改為 <code>REAL_CODEX_CLI</code>（遭 JSONL Token/Thread 校驗識破攔截）、<code>PASS</code> 後偷加一筆 Commit（SHA 不符立即拒絕開 PR）。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide" data-slide="2">
+      <h2>PR #1 ～ PR #10 實戰審查復盤（點擊任一關卡檢視真實攔截案例）</h2>
+      <p class="lead">在寫下第一行正式程式碼（Gate 06）前，Gate 00～05 就已透過 38 輪唯讀審查消滅了 45 個規格與架構漏洞：</p>
+
+      <div class="card" style="overflow-x:auto;margin-bottom:16px">
+        <table>
+          <thead>
+            <tr>
+              <th>關卡</th>
+              <th>核心交付標的</th>
+              <th>輪次</th>
+              <th>攔截退件</th>
+              <th>合併 PR</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="gateTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="step-detail-box" id="gateDetailBox"></div>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide" data-slide="3">
+      <h2>套用至下一個新專案：微台指（TMF）程式交易研究與風控系統</h2>
+      <p class="lead">
+        量化交易最怕 AI 偷用<strong>未來函數（Look-Ahead Bias）</strong>、忽略<strong>台指換月價差與夜盤滑價</strong>、<strong>全樣本過度擬合</strong>或<strong>實盤重複下單</strong>。通用套件已內建 <code>-Preset quant-trading</code> 專屬 8 道關卡：
+      </p>
+
+      <div class="grid-2" id="quantGrid">
+        <div class="card">
+          <h3>Gate 00–02：標的成本與零未來函數數據契約</h3>
+          <ul class="clean">
+            <li><strong>Gate 00（治理與零密鑰）</strong>：工作樹外信任根；<code>.gitignore</code> 封鎖券商 API Key、<code>.pfx</code> 憑證與付費原始 Tick。</li>
+            <li><strong>Gate 01（微台指合約與摩擦成本）</strong>：定案 TMF 乘數（NT$10/點）、日夜盤時段、雙邊手續費＋十萬分之二期交稅＋動態滑價，並<strong>事前鎖定 OOS 夏普／MDD 通過門檻</strong>。</li>
+            <li><strong>Gate 02（換月對齊與防洩漏）</strong>：定案結算換月價差調整、<code>t</code> 時刻訊號僅讀 <code>&lt;= t</code> 收盤並於 <code>t+1</code> 撮合，嚴格切分 In-Sample / Validation / 封存 OOS 盲測集。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Gate 03–05：硬風控斷路器與券商冪等下單合約</h3>
+          <ul class="clean">
+            <li><strong>Gate 03（部位狀態機與 Kill-Switch）</strong>：獨立於策略外的硬風控層——單筆最大停損、<strong>單日累計最大虧損熔斷</strong>、最大口數、保證金維持率警戒與斷線對帳停機。</li>
+            <li><strong>Gate 04（回測／實盤同核架構）</strong>：Backtest、Paper、Live 共用同一事件驅動核心（僅替換 DataFeed / BrokerAdapter），定案 Walk-Forward 與 2x 滑價壓力測試。</li>
+            <li><strong>Gate 05（券商 API 冪等合約）</strong>：定案 Shioaji / 期貨 API <code>client_order_id</code> 冪等鍵與逾時 <code>UNKNOWN_LOCKED</code> 禁盲目重送規格。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Gate 06：因果律測試與風控故障注入實作</h3>
+          <ul class="clean">
+            <li>必通過<strong>「截斷未來 K 棒前後訊號 100% 一致」因果測試（Causality Test）</strong>，讓 Codex 唯讀驗證絕無未來函數。</li>
+            <li>必通過稅費滑價精算、單日虧損超限觸發 Kill-Switch 鎖死、部分成交與網路瞬斷故障注入測試。</li>
+            <li>程式碼預設強制鎖定 <code>SIMULATION / PAPER</code>，實盤須雙重環境旗標與人類手動解鎖。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Gate 07：封存 OOS 一次性解封盲測 + Paper Trading 對帳</h3>
+          <ul class="clean">
+            <li>檢附綁定受審 Git SHA 之<strong>首次解封 OOS 盲測績效與 2x 滑價壓力報表</strong>（杜絕看過 OOS 後偷調參數）。</li>
+            <li>完成微台指 Paper Trading 模擬盤連線實測，核對即時行情、模擬委託回報、熔斷演練與收盤帳務零誤差，通過後方可由 PM 簽核 1 口微台實盤試單。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide" data-slide="4">
+      <h2>30 秒一鍵初始化新專案（Starter Kit &amp; Global Plugin）</h2>
+      <p class="lead">本儲存庫根目錄即內建完整脫敏之通用初始化腳本 <code>init-stage-gate.ps1</code>，任何新專案皆可一鍵部署：</p>
+
+      <pre><code># 1. 一鍵建立「微台指程式交易」儲存庫 + 自動部署工作樹外 %LOCALAPPDATA%\tmf-quant-gate-runner\bin\invoke-gate.ps1
+pwsh -NoProfile -File ".\init-stage-gate.ps1" `
+  -TargetRepoDir "C:\Projects\tmf-quant" `
+  -ProjectName "微台指（TMF）程式交易研究與自動風控系統" `
+  -ProjectSlug "tmf-quant" `
+  -RepoFullName "&lt;YourGitHubUser&gt;/tmf-quant" `
+  -Preset "quant-trading" `
+  -InitGitAndCheckoutGate00 `
+  -Force
+
+# 2. 建立 GitHub 私密遠端儲存庫並推送 main 基線
+cd "C:\Projects\tmf-quant"
+gh repo create &lt;YourGitHubUser&gt;/tmf-quant --private --source=. --remote=origin
+git push -u origin main
+
+# 3. 提交 Gate 00 並透過【工作樹外可信啟動器】呼叫真實 Codex 唯讀審查 + 開立 PR #1
+git add .
+git commit -m "chore(gate-00): bootstrap dual-AI stage-gate governance for TMF quant"
+pwsh -NoProfile -File "$env:LOCALAPPDATA\tmf-quant-gate-runner\bin\invoke-gate.ps1" `
+  -Action ReviewAndOpenPR -Gate 00</code></pre>
+
+      <div class="card" style="margin-top:16px">
+        <h3>💡 在 Antigravity 中直接對話啟動</h3>
+        <p style="font-size:14px;color:#cbd5e1;line-height:1.65;margin:0">
+          同時已封裝為本機全域 Antigravity 外掛（<code>stage-gate-governance</code>）。日後開啟任何空白專案資料夾時，只需對 Antigravity 說：<strong>「請用 Stage-Gate 治理套件初始化微台指程式交易專案（quant-trading preset）」</strong>，Agent 即會自動部署工作樹外信任根並啟動 Gate 00 流程！
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div id="slideIndicator">Slide 1 / 5 · 使用鍵盤 ← → 或上方選單切換</div>
+    <div class="pager-btns">
+      <button id="prevBtn">← 上一頁</button>
+      <button id="nextBtn">下一頁 →</button>
+    </div>
+  </footer>
+
+  <script>
+    const archDetails = [
+      "<strong>STEP 01 · 工作樹外可信啟動器（Root of Trust）</strong><br/><code>invoke-gate.ps1</code> 安裝於 Git 工作樹外的 <code>%LOCALAPPDATA%\\&lt;slug&gt;-gate-runner\\bin\\</code>。若任何代理嘗試直接執行工作樹內的 <code>scripts/review-gate.ps1</code> 或 <code>trusted-launcher.ps1</code>，腳本第一行即偵測路徑位於工作樹內並以 <code>Exit 2</code> 強制阻斷。",
+      "<strong>STEP 02 · 自 origin/main 提取鎖定治理檔</strong><br/>Gate 00 合併後，啟動器先執行 <code>git fetch origin main</code>，校驗自身 SHA-256 與遠端一致，並檢查候選分支是否偷改全部 6 份治理檔案（<code>AGENTS.md</code>、Schema、Rules、Prompt、Scripts）；一旦發現變更，連載入都不載入直接判定 <code>GOVERNANCE TAMPER BLOCKED</code>。",
+      "<strong>STEP 03 · 路徑白名單、禁止超前檔案與前關 PR 核驗</strong><br/>嚴格比對 <code>git diff --name-only base..head</code> 是否全數落在當關 <code>allowed_path_patterns</code>，並透過 <code>forbidden_existing_at_head_patterns</code> 禁止規格關卡偷寫程式碼；同時向 GitHub API 即時查驗前關 PR 確為 <code>MERGED</code> 且 <code>headRefOid</code> 吻合。",
+      "<strong>STEP 04 · Codex CLI 唯讀沙盒審查與退件編號追蹤</strong><br/>以 <code>codex -a never exec --sandbox read-only --ephemeral --json --output-schema</code> 啟動獨立審查；若前輪有退件（如 <code>G02-005</code>），系統自動注入提示詞並程式化強制核對本輪輸出未遺漏任何前輪編號。",
+      "<strong>STEP 05 · 四產物互鎖與同行程記憶體直通開 PR</strong><br/>同時核驗 <code>.verdict.json</code>、<code>.events.jsonl</code>（核實非空 <code>thread_id</code>、<code>input/output_tokens &gt; 0</code> 與內嵌 SHA）、<code>.codex.log</code> 與 <code>.md</code> 報告之 SHA-256；僅在同一行程取得真實 <code>MODEL_VERDICT_PASS</code> 時才推送並呼叫 <code>gh pr create</code>。",
+      "<strong>STEP 06 · SyncMerge 合併祖先驗證與自動切出下一關</strong><br/>人類 PM 在 GitHub 點擊 Merge 後，<code>SyncMerge</code> 驗證固定原始審查基準 <code>reviewed_base_sha</code>、受審 <code>headRefOid</code> 與 <code>mergeCommit.oid</code> 之 Git 祖先關係無誤，才自動快轉本地 <code>main</code> 並建立下一關 <code>gate-YY-*</code> 分支。"
+    ];
+
+    const gateData = [
+      { id: "Gate 00", target: "AGENTS.md、工作樹外啟動器、19 項紅隊防弊演練", rounds: 6, findings: 8, pr: "PR #1 (6c0efbb)", detail: "<strong>Gate 00 關鍵攔截（G00-001～G00-008，共 6 輪收斂）</strong>：Codex 連續抓出『候選工作樹腳本在治理鎖建立前先取得執行權（G00-006/007 CRITICAL）』、『偽造磁碟狀態檔繞過 OpenPR（G00-001 CRITICAL）』與『僅憑標記檔存在跳過前關 PR 合併驗證（G00-008）』，催生出完整的工作樹外信任根架構。" },
+      { id: "Gate 01", target: "docs/01-requirements.md（需求與正反向 AC）", rounds: 8, findings: 8, pr: "PR #2, #3 (a3d9e6a)", detail: "<strong>Gate 01 關鍵攔截（G01-001～G01-008，共 8 輪收斂）</strong>：抓出『首次綁定缺乏私密綁定碼持有證明易遭冒綁（G01-001）』、『單次收款通知承諾與結果未明重送矛盾（G01-003）』、『跨註冊表與試算表半落盤重試死結（G01-008）』，在需求階段即補齊防冒綁與重試語意。" },
+      { id: "Gate 02", target: "docs/02-definitions.md（角色權限與完整狀態機）", rounds: 13, findings: 16, pr: "PR #4 (db0ff3e)", detail: "<strong>Gate 02 關鍵攔截（G02-001～G02-016，全案最高 13 輪深度淬鍊）</strong>：一行程式碼都沒寫，就抓出『解綁後殘留簽章重放漏洞（G02-005 CRITICAL）』、『延遲解綁事件誤撤銷新世代綁定（G02-007）』、『候補直接確認收款先標完成崩潰後漏發推播（G02-016）』，奠定後續零返工的併發狀態機。" },
+      { id: "Gate 03", target: "docs/03-architecture.md（最小架構與容量硬上界）", rounds: 5, findings: 3, pr: "PR #5 (6f526ca)", detail: "<strong>Gate 03 關鍵攔截（G03-001～G03-003，共 5 輪收斂）</strong>：抓出『以未保證之外部 HTTP 逾時當鎖等待預算（G03-001）』與『GAS PropertiesService 每會員熱鍵 707 Bytes 硬上界未嚴格成立（G03-003）』，強制完成精確位元組預算與冷熱封存設計。" },
+      { id: "Gate 04", target: "docs/04-modules.md（前端、GAS 與四分頁職責隔離）", rounds: 2, findings: 1, pr: "PR #6 (f7b69d5)", detail: "<strong>Gate 04 關鍵攔截（G04-001，2 輪快速收斂）</strong>：受惠於前 3 關嚴密規格，僅 2 輪即通過，精準抓出會員數與已消費配碼上限少一筆的 Off-by-One 邊界（G04-001）。" },
+      { id: "Gate 05", target: "docs/05-interfaces.md（欄位型別與 API JSON 合約）", rounds: 4, findings: 9, pr: "PR #7 (16b515d)", detail: "<strong>Gate 05 關鍵攔截（G05-001～G05-009，共 4 輪收斂）</strong>：抓出『外部 LINE API 錯誤回應可能將敏感內容寫入 Notifications 稽核分頁（G05-009）』及『健康檢查 backend_version Schema 不一致（G05-006）』，將所有 Request/Response 與前導零純文字型別徹底定死。" },
+      { id: "Gate 06", target: "前端、gas/Code.gs、10 項契約測試與隔離部署", rounds: 9, findings: 8, pr: "PR #8, #9 (a0ae6f7)", detail: "<strong>Gate 06 關鍵攔截（G06-001～G06-008，共 9 輪收斂）</strong>：抓出『JSON __proto__ 原型鏈鍵名被靜默剝除（G06-001）』、『私密權限或觸發器失敗仍回報建表成功（G06-002/003）』與『試算表硬保護預期範圍缺失仍通過巡檢（G06-007，開立修復 PR #9）』。" },
+      { id: "Gate 07", target: "正式版 @12 雲端、雙帳號與手機 LINE 真機驗收", rounds: 6, findings: 6, pr: "PR #10 (b911199)", detail: "<strong>Gate 07 關鍵攔截（G07-001～G07-006，共 6 輪收斂）</strong>：拒絕任何口頭宣稱，要求逐筆補齊『雙 Google 帳號權限隔離實測（G07-004）』、『同列雙重確認收款 cmd_epoch=2 零重送證明（G07-005）』與『AC-05b 全 12 種異常末五碼緊鄰前後 .xlsx 零寫入快照（G07-006）』。" }
+    ];
+
+    // Slides navigation
+    const slides = document.querySelectorAll('.slide');
+    const navBtns = document.querySelectorAll('#slideNav button');
+    const indicator = document.getElementById('slideIndicator');
+    let curSlide = 0;
+
+    function showSlide(idx) {
+      curSlide = (idx + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === curSlide));
+      navBtns.forEach((b, i) => b.classList.toggle('active', i === curSlide));
+      indicator.textContent = `Slide ${curSlide + 1} / ${slides.length} · 使用鍵盤 ← → 或上方選單切換`;
+    }
+    navBtns.forEach(btn => btn.addEventListener('click', () => showSlide(Number(btn.dataset.idx))));
+    document.getElementById('prevBtn').addEventListener('click', () => showSlide(curSlide - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => showSlide(curSlide + 1));
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') showSlide(curSlide + 1);
+      if (e.key === 'ArrowLeft') showSlide(curSlide - 1);
+    });
+
+    // Arch interactive nodes
+    const archNodes = document.querySelectorAll('#archNodes .step-node');
+    const archDetail = document.getElementById('archDetail');
+    function selectArch(i) {
+      archNodes.forEach((n, idx) => n.classList.toggle('selected', idx === i));
+      archDetail.innerHTML = archDetails[i];
+    }
+    archNodes.forEach(n => n.addEventListener('click', () => selectArch(Number(n.dataset.node))));
+    selectArch(0);
+
+    // Gate table interactive rows
+    const tbody = document.getElementById('gateTableBody');
+    const gateDetailBox = document.getElementById('gateDetailBox');
+    gateData.forEach((g, idx) => {
+      const tr = document.createElement('tr');
+      tr.className = 'gate-row' + (idx === 2 ? ' selected' : '');
+      tr.innerHTML = `
+        <td><strong>${g.id}</strong></td>
+        <td>${g.target}</td>
+        <td><span class="pill-warn">${g.rounds} 輪</span></td>
+        <td>${g.findings} 項 RESOLVED</td>
+        <td><code>${g.pr}</code></td>
+        <td><span class="pill-ok">✅ 已合併</span></td>
+      `;
+      tr.addEventListener('click', () => {
+        document.querySelectorAll('.gate-row').forEach(r => r.classList.remove('selected'));
+        tr.classList.add('selected');
+        gateDetailBox.innerHTML = g.detail;
+      });
+      tbody.appendChild(tr);
+    });
+    gateDetailBox.innerHTML = gateData[2].detail;
+  </script>
+</body>
+</html>
