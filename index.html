@@ -252,8 +252,9 @@
       <button data-idx="0" class="active">1. 為什麼需要雙 AI 治理</button>
       <button data-idx="1">2. 工作樹外防竄改架構</button>
       <button data-idx="2">3. PR #1～#10 實戰數據</button>
-      <button data-idx="3">4. 微台指 (TMF) 量化套用藍圖</button>
+      <button data-idx="3">4. 微台指 (TMF) 量化藍圖</button>
       <button data-idx="4">5. 30 秒一鍵初始化</button>
+      <button data-idx="5">6. 業界對標與 v2.0 演進</button>
     </nav>
   </header>
 
@@ -465,10 +466,57 @@ pwsh -NoProfile -File "$env:LOCALAPPDATA\tmf-quant-gate-runner\bin\invoke-gate.p
         </p>
       </div>
     </section>
+
+    <!-- Slide 6 -->
+    <section class="slide" data-slide="5">
+      <h2>對標業界頂尖實踐：架構優勢與 v2.0 六大演進路線</h2>
+      <p class="lead">
+        本架構 <code>v1.0</code> 已具備<strong>跨廠商異質模型互審（Google Antigravity × OpenAI Codex）</strong>與<strong>工作樹外信任根 + Git SHA 強綁定</strong>。對照前沿 Agentic DevOps 與量化機構標準，下一步可升級以下 6 大機制：
+      </p>
+
+      <div class="grid-3">
+        <div class="card highlight-maker">
+          <h3>1. 確定性守門員前置 <span class="pill-ok">P1</span></h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.6;margin:6px 0 0">
+            在呼叫 Codex 推理前，先於 <code>Test-GatePrechecks</code> 跑毫秒級工具：<code>gitleaks</code> 密鑰硬掃描、<code>pytest</code> / <code>npm test</code> 必綠，以及量化 AST 靜態封殺 <code>.shift(-</code> 未來資料平移，省時又省 Token。
+          </p>
+        </div>
+        <div class="card highlight-checker">
+          <h3>2. 工作樹外盲測金庫 <span class="pill-ok">P1 · 量化必備</span></h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.6;margin:6px 0 0">
+            工作樹僅放 In-Sample 行情；將 Out-of-Sample 盲測行情實體鎖在工作樹外 <code>%LOCALAPPDATA%\&lt;slug&gt;-gate-runner\vault\</code>，Gate 01–06 Maker 物理不可見，僅 Gate 07 一次性盲測，100% 根除偷看答案過擬合。
+          </p>
+        </div>
+        <div class="card highlight-pm">
+          <h3>3. GitHub 雲端雙重鎖定 <span class="pill-warn">P2</span></h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.6;margin:6px 0 0">
+            初始化時透過 <code>gh api</code> 自動掛載 <strong>GitHub Branch Ruleset</strong>（禁直推 <code>main</code>、強制 PR 簽核 + GitHub Actions 雲端重驗測試與範圍），達成「本機信任根 + 雲端伺服器」雙保險。
+          </p>
+        </div>
+        <div class="card">
+          <h3>4. Day-2 風險分級通道 <span class="pill-warn">P2</span></h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.6;margin:6px 0 0">
+            0→1 建置期走完整 8 關瀑布流；Gate 07 上線後解鎖 <code>fix-*</code>（Hotfix 回歸綠燈＋單關不變量審查）與 <code>docs-*</code>（文件輕量通道），避免日常小改動產生治理疲勞。
+          </p>
+        </div>
+        <div class="card">
+          <h3>5. 機器可讀追溯矩陣 <span class="pill-warn">P3</span></h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.6;margin:6px 0 0">
+            將 <code>AC-ID</code> 與 <code>INV-ID</code> 結構化為 <code>specs/traceability.json</code> 並搭配可執行 JSON Schema / Pydantic，由腳本 100% 自動核對每條規格皆有對應測試標記，防止長文注意力稀釋。
+          </p>
+        </div>
+        <div class="card">
+          <h3>6. git worktree 平行實驗 <span class="pill-warn">P3</span></h3>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.6;margin:6px 0 0">
+            當共用回測核心與硬風控（Gate 00–05）定案後，以 <code>git worktree</code> 同時切出多個隔離策略目錄，派多個 Subagent 平行回測並各自送 Codex 審計，大幅壓縮量化策略探索週期。
+          </p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
-    <div id="slideIndicator">Slide 1 / 5 · 使用鍵盤 ← → 或上方選單切換</div>
+    <div id="slideIndicator">Slide 1 / 6 · 使用鍵盤 ← → 或上方選單切換</div>
     <div class="pager-btns">
       <button id="prevBtn">← 上一頁</button>
       <button id="nextBtn">下一頁 →</button>

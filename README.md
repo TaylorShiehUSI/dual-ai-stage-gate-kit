@@ -100,7 +100,22 @@ pwsh -NoProfile -File .\tests\smoke-test.ps1
 
 ---
 
-## 五、深度技術案例與簡報
+## 五、對標業界最佳實踐：架構優勢與 v2.0 六大演進建議
 
-- **線上互動式簡報**：[`index.html`](index.html)（或開啟 https://taylorshiehusi.github.io/dual-ai-stage-gate-kit/）
-- **完整技術復盤與微台指量化藍圖**：[`docs/case-study-hiking-club-to-tmf-quant.md`](docs/case-study-hiking-club-to-tmf-quant.md)
+與市面上常見僅依賴單一 `.cursorrules` / `CLAUDE.md`（由同一個 Agent 自寫自測）的做法相比，本架構已率先落實**跨廠商異質模型對抗審查（Google Antigravity × OpenAI Codex）**與**工作樹外信任根 + Git SHA 強綁定**兩大核心防線。對照業界前沿 Agentic DevOps 與量化機構研發標準，後續可依投資報酬率推進以下 **6 項 v2.0 強化方向**（完整分析詳見 [`docs/case-study-hiking-club-to-tmf-quant.md` §六](docs/case-study-hiking-club-to-tmf-quant.md)）：
+
+| 優先序 | 演進方向 | 現況痛點／邊界 | v2.0 具體落地做法 |
+| :---: | :--- | :--- | :--- |
+| **P1** | **確定性靜態守門員前置**<br>*(Deterministic First, LLM Second)* | 測試未過或含高風險語法的提交仍會啟動 2～4 分鐘的 Codex 推理，消耗時間與 Token。 | 於 `Test-GatePrechecks` 先串接毫秒級檢查：`gitleaks` 密鑰硬掃描、`pytest` / `npm test` 必綠、量化策略 AST 靜態封殺 `.shift(-`（未來資料平移）與實盤 API 直呼，全過才呼叫 Codex。 |
+| **P1** | **工作樹外盲測集金庫**<br>*(Out-of-Tree Holdout Vault)* | 量化回測若將全區間歷史行情放於工作樹內，Maker AI 易反覆偷看全樣本調參導致過擬合（Data Snooping）。 | 工作樹僅放 In-Sample 研發數據；將 **Out-of-Sample（OOS）盲測行情實體隔離於 `%LOCALAPPDATA%\<slug>-gate-runner\vault\`**，僅在 Gate 07 由工作樹外啟動器掛載執行一次性盲測並交由 Codex 驗收。 |
+| **P2** | **雲端伺服器端雙重鎖定**<br>*(GitHub Rulesets + CI)* | 目前防竄改集中於本機啟動器；若繞過啟動器手動執行 `git push` 仍需遠端硬性攔截。 | 於 `init-stage-gate.ps1` 透過 `gh api` 自動配置 **GitHub Branch Ruleset**（禁止直推 `main`、強制 PR 簽核與 GitHub Actions 測試／範圍檢查必綠）。 |
+| **P2** | **Day-2 風險分級維護通道**<br>*(Risk-Tiered Fast-Track Lanes)* | Gate 00–07 線性瀑布流適合 0→1 系統建置，但上線後微調參數、修小 Bug 或補文件若重走全套關卡成本過高。 | 於 Gate 07 結案後啟用分級常駐通道：`fix-*`（Hotfix 通道：回歸測試全綠＋單關 Codex 不變量審查）與 `docs-*`（純文件／復盤輕量通道）。 |
+| **P3** | **機器可讀雙向追溯矩陣**<br>*(Executable Spec Traceability)* | 規格超過數萬字純 Markdown 時，LLM 審查可能出現長上下文注意力稀釋而漏對單一條款。 | Gate 01/02 同步輸出結構化 `specs/invariants.json`（`AC-ID` / `INV-ID`），Gate 05 輸出標準 JSON Schema / OpenAPI / Pydantic，前置腳本自動核對測試標記覆蓋率達 100%。 |
+| **P3** | **`git worktree` 多代理平行實驗**<br>*(Parallel Subagent Fan-Out)* | 單一工作樹一次僅能切一個分支線性等待審查。 | 在量化共用引擎與硬風控（Gate 00–05）合併後，利用 `git worktree` 同時切出多個隔離策略工作樹，派發多個 Subagent 平行研發回測並各自送交 Codex 審計，僅將優勝策略合併回 `main`。 |
+
+---
+
+## 六、深度技術案例與線上簡報
+
+- **線上互動式簡報（含 v2.0 演進路線）**：[`index.html`](index.html)（或開啟 https://taylorshiehusi.github.io/dual-ai-stage-gate-kit/）
+- **完整技術復盤、架構對標與微台指量化藍圖**：[`docs/case-study-hiking-club-to-tmf-quant.md`](docs/case-study-hiking-club-to-tmf-quant.md)

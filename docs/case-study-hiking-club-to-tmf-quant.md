@@ -192,3 +192,66 @@ git push -u origin main
 # Antigravity 會自動讀取專案根目錄的 AGENTS.md 進入 Gate 00 執行者角色，
 # 完成 Gate 00 演練後自動呼叫 %LOCALAPPDATA%\tmf-quant-gate-runner\bin\invoke-gate.ps1 送交 Codex 審查並開立 PR #1！
 ```
+
+---
+
+## 六、架構反思與 v2.0 演進建議（對標業界頂尖 Agentic Engineering 實踐）
+
+對照目前業界最前沿的多代理研發治理（如跨模型對抗審查、AWS Kiro 規格驅動開發、Anthropic/OpenAI 內部 Agent Harness 與量化對沖基金研究流水線），本架構 `v1.0` 已解決了最核心的兩大難題：**① 跨廠商異質模型權責分離（Google Antigravity 實作 × OpenAI Codex 唯讀審查，消除同家族模型盲點）**，以及 **② 工作樹外信任根與 Git SHA 證據鏈強綁定**。
+
+若要將此框架推進至下一代企業／機構級 `v2.0`，建議依投資報酬率優先導入以下 **六大改進機制**：
+
+### 6.1 確定性靜態守門員前置（Deterministic First, LLM Second）
+- **現況檢討**：`v1.0` 在通過 Git 路徑白名單預檢後，即直接啟動 Codex CLI 進行 2～4 分鐘的語意推理；若提交本身尚有單元測試失敗、型別錯誤或誤留憑證字串，將白白消耗一輪推理時間與 Token。
+- **改進設計**：於 `Test-GatePrechecks` 內建立毫秒級確定性閘門，全數通過才呼叫 Codex：
+  1. **密鑰與憑證硬掃描**：整合 `gitleaks`（正則＋資訊熵檢測），100% 確定性攔截 API Key 與 `.pfx` 憑證。
+  2. **自動化測試與型別必綠**：於 Gate 06/07 強制先跑 `pytest` / `npm test` 與 `ruff` / `tsc --noEmit`；測試紅燈直接判定 `PRECHECK_FAILED`（Exit `2`）秒退。
+  3. **量化交易 AST 靜態禁令**：對 `strategies/` 進行抽象語法樹（AST）掃描，直接封殺 `.shift(-`（反向讀取未來 K 棒）、未固定隨機種子或繞過 `ExecutionAdapter` 直接呼叫券商下單 SDK 之語法。
+
+### 6.2 工作樹外盲測集金庫（Out-of-Tree Holdout Vault）——根除量化過擬合
+- **現況檢討**：在量化策略開發中，若將全部歷史資料（如 2020～2026 微台指／台指分 K）皆置於工作樹內，Maker AI 為追求高夏普率，極易在多輪迭代中隱性窺探全樣本分佈微調參數（Data Snooping / Overfitting）。
+- **改進設計**：延伸既有的工作樹外信任根目錄，建立實體隔離之 **`vault/` 盲測金庫**：
+
+```mermaid
+flowchart LR
+  subgraph Worktree["📂 Git 工作樹 (Maker 可讀寫)"]
+    IS["data/in_sample/<br/>2020-2024 研發與調參集"]
+    Strat["strategies/ + backtest/<br/>事件驅動策略與硬風控核心"]
+    IS --> Strat
+  end
+
+  subgraph OutOfTree["🔒 工作樹外信任根 (%LOCALAPPDATA%/tmf-quant-gate-runner)"]
+    Vault["vault/oos_holdout.parquet<br/>2025-2026 封存盲測集 (Maker 不可見)"]
+    Launcher["bin/invoke-gate.ps1<br/>Gate 07 一次性盲測執行器"]
+    Codex["🛡️ Codex CLI (Read-Only)<br/>核驗 IS vs OOS 衰退比與 2x 滑價報表"]
+    Vault --> Launcher
+    Launcher --> Codex
+  end
+
+  Strat -.->|"Gate 07 鎖定 Commit SHA 後提取"| Launcher
+```
+
+  - Antigravity 在 Gate 01～06 **物理上無法讀取 `vault/`**，只能基於 In-Sample 與 Walk-Forward 研發；
+  - 進入 Gate 07 時，由工作樹外 `invoke-gate.ps1` 提取受審 Commit 程式碼對 `vault/oos_holdout.parquet` 執行一次性盲測並生成不可竄改之雜湊績效報告交由 Codex 驗收，徹底杜絕「看過 OOS 答案後退回偷改參數」。
+
+### 6.3 將信任邊界延伸至 GitHub 雲端伺服器端（GitHub Rulesets + CI Attestation）
+- **現況檢討**：`v1.0` 的強制力集中於本機工作樹外啟動器；若有人繞過啟動器直接手動執行 `git push origin main` 或手動開立未受審 PR，遠端儲存庫本身尚缺伺服器端硬鎖。
+- **改進設計**：於 `init-stage-gate.ps1` 初始化 GitHub 遠端時，同步透過 `gh api` 自動套用 **GitHub Repository Ruleset**：
+  - 鎖定預設分支 `main`：禁止直接 Push、禁止 Force Push、強制要求 Pull Request 與至少 1 位人類 Approver 簽核；
+  - 搭配輕量 GitHub Actions CI：在雲端重跑單元測試、路徑白名單核對與審查報告 SHA-256 簽章驗證，形成**「本機工作樹外信任根 + GitHub 雲端 Ruleset」雙重防線**。
+
+### 6.4 導入「Day-2 風險分級維護通道（Risk-Tiered Lanes）」降低維運期摩擦
+- **現況檢討**：Gate 00～07 嚴格順序瀑布流在 **0 → 1 核心系統建置期**能大幅壓低架構返工率，但進入 **1 → N 日常維運期（Day-2 Operations）**後，面對低風險變更（如微調 UI 文案、修補單一非狀態機 Bug 或新增復盤文件，如本次 `G07-007` 案例），重走 8 關全流程會產生治理疲勞。
+- **改進設計**：於 Gate 07 正式合併後解鎖分級常駐通道：
+  - **Tier 1（核心架構／狀態機／下單風控變更）**：仍強制走完整規格更新 → 實作測試 → 雙 AI 審查關卡。
+  - **Tier 2（`fix-*` 熱修補通道）**：允許單一 PR 同步更新程式碼、回歸測試與對應介面文件，只要自動化回歸測試 100% 綠燈且 Codex 唯讀確認未違反既有 `INV-*` 不變量即可放行。
+  - **Tier 3（`docs-*` 純文件與知識庫通道）**：僅限修改文件目錄，確認零機密外洩與描述如實即快速過關。
+
+### 6.5 機器可讀雙向追溯矩陣（Machine-Readable Spec Traceability）
+- **現況檢討**：當 Gate 01～05 的純 Markdown 規格累積超過數萬字時，單靠 LLM 閱讀長文比對容易發生長上下文注意力稀釋（Lost-in-the-Middle）。
+- **改進設計**：將關鍵驗收條件與不變量結構化為 `specs/traceability.json`（列出每條 `AC-XX`、`INV-XX`），並在 Gate 05 直接交付可執行 Schema（JSON Schema / OpenAPI / Pydantic）；Gate 06 測試函數強制標註 `@verifies("INV-02")`，由前置腳本 100% 確定性檢查「無任何一條 AC 或不變量缺少對應自動化測試」。
+
+### 6.6 結合 `git worktree` 支援多代理平行策略研發（Parallel Subagent Fan-Out）
+- **現況檢討**：單一工作樹目錄同一時間僅能檢出一個候選分支，多策略探索時呈線性等待。
+- **改進設計**：在微台指共用回測核心與硬風控層（Gate 00～05）定版入 `main` 後，利用 `git worktree add` 同時掛載多個隔離工作樹（例如 `wt-trend`、`wt-mean-rev`、`wt-night-vol`），由多個 Antigravity Subagent 平行實作不同策略假設並各自指定獨立 `-RunnerDataDir` 平行送交 Codex CLI 審計，大幅壓縮策略探索週期。
+
